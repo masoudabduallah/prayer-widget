@@ -174,7 +174,7 @@ def genmon_output():
 
     if state["active"]:
         label = f"🕌 {prev_name} · مضى {format_duration(elapsed, include_seconds=False)}"
-        color = "#000000"
+        color = "#0B57A4"
         state_text = f"حان وقت صلاة {prev_name}"
     else:
         label = f"🕌 {next_name} · باقي {format_duration(remaining, include_seconds=False)}"
