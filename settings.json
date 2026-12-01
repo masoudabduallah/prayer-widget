@@ -5,7 +5,7 @@
   "method": 4,
   "school": 0,
   "dark_mode": true,
-  "notifications_enabled": false,
+  "notifications_enabled": true,
   "before_minutes": 10,
   "adhan_notification": false,
   "sound_enabled": false,

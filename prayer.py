@@ -181,7 +181,7 @@ def genmon_output():
         if remaining < RED_THRESHOLD_MINUTES * 60:
             color = "#FF5555" if int(system_time.time()) % 2 == 0 else "#713A3A"
         elif remaining < YELLOW_THRESHOLD_MINUTES * 60:
-            color = "#F2C94C" if int(system_time.time()) % 4 < 2 else "#756B3D"
+            color = "#D9A726" if int(system_time.time()) % 4 < 2 else "#756B3D"
         else:
             color = "#000000"
         state_text = f"الصلاة القادمة: {next_name}"
