@@ -104,7 +104,7 @@ def format_duration(seconds, include_seconds=True):
         parts.append(f"{minutes} د")
     if include_seconds and not days:
         parts.append(f"{secs:02d} ث")
-    return " ".join(parts) if parts else "أقل من ثانية"
+    return " ".join(parts) if parts else "أقل من دقيقة"
 
 
 def format_countdown(delta):
@@ -179,7 +179,7 @@ def genmon_output():
     else:
         label = f"🕌 {next_name} · باقي {format_duration(remaining, include_seconds=False)}"
         if remaining < RED_THRESHOLD_MINUTES * 60:
-            color = "#FF5555" if int(system_time.time()) % 2 == 0 else "#713A3A"
+            color = "#FF0000" if int(system_time.time()) % 2 == 0 else "#5D3737"
         elif remaining < YELLOW_THRESHOLD_MINUTES * 60:
             color = "#D9A726" if int(system_time.time()) % 4 < 2 else "#756B3D"
         else:
