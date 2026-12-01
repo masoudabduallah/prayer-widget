@@ -1,0 +1,14 @@
+{
+  "city": "Riyadh",
+  "country": "Saudi Arabia",
+  "timezone": "Asia/Riyadh",
+  "method": 4,
+  "school": 0,
+  "dark_mode": true,
+  "notifications_enabled": false,
+  "before_minutes": 10,
+  "adhan_notification": false,
+  "sound_enabled": false,
+  "sound_file": "/config/prayer-widget/sounds/notification.ogg",
+  "refresh_minutes": 30
+}
