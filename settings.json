@@ -10,5 +10,7 @@
   "adhan_notification": false,
   "sound_enabled": false,
   "sound_file": "/config/prayer-widget/sounds/notification.ogg",
-  "refresh_minutes": 30
+  "refresh_minutes": 30,
+  "window_width": 510,
+  "window_height": 896
 }
