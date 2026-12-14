@@ -1,16 +1,20 @@
 
 #!/usr/bin/env python3
-"""Minimal transparent Arabic prayer desktop widget."""
+"""Interactive transparent Arabic prayer desktop widget."""
 
 import sys
+import json
+import subprocess
+from pathlib import Path
+
 import gi
 import cairo
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk, GLib, Pango
 
-BASE_DIR = "/config/prayer-widget"
-sys.path.insert(0, BASE_DIR)
+BASE_DIR = Path("/config/prayer-widget")
+sys.path.insert(0, str(BASE_DIR))
 
 from prayer import (
     PRAYERS,
@@ -18,6 +22,8 @@ from prayer import (
     format_time,
     format_duration,
 )
+
+STATE_FILE = BASE_DIR / "widget_state.json"
 
 
 CSS = b"""
@@ -69,6 +75,25 @@ window {
     font-size: 10px;
 }
 
+/* Gear button */
+#gear-button {
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: #B9B9B0;
+    padding: 2px 5px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 15px;
+}
+
+#gear-button:hover {
+    color: #E8C879;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+}
+
 /* Prayer list */
 #prayer-list {
     background-color: transparent;
@@ -78,7 +103,6 @@ window {
     padding: 3px 0;
 }
 
-/* Individual prayer boxes */
 .prayer-row {
     background-color: rgba(20, 25, 23, 0.76);
     background-image: none;
@@ -141,6 +165,7 @@ class PrayerDesktopWidget(Gtk.Window):
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
 
         self.load_css()
+        self.load_widget_state()
         self.build_ui()
 
         self.connect("draw", self.on_draw)
@@ -149,6 +174,46 @@ class PrayerDesktopWidget(Gtk.Window):
 
         self.update_view()
         GLib.timeout_add_seconds(1, self.update_view)
+
+    # -----------------------------
+    # PERSISTENT WIDGET STATE
+    # -----------------------------
+
+    def load_widget_state(self):
+        self.prayers_visible = True
+
+        try:
+            if STATE_FILE.exists():
+                data = json.loads(
+                    STATE_FILE.read_text(encoding="utf-8")
+                )
+
+                self.prayers_visible = bool(
+                    data.get("prayers_visible", True)
+                )
+
+        except Exception as exc:
+            print(f"Widget state load error: {exc}")
+
+    def save_widget_state(self):
+        try:
+            BASE_DIR.mkdir(parents=True, exist_ok=True)
+
+            data = {
+                "prayers_visible": self.prayers_visible
+            }
+
+            temp_file = STATE_FILE.with_suffix(".tmp")
+
+            temp_file.write_text(
+                json.dumps(data, ensure_ascii=False, indent=2),
+                encoding="utf-8"
+            )
+
+            temp_file.replace(STATE_FILE)
+
+        except Exception as exc:
+            print(f"Widget state save error: {exc}")
 
     # -----------------------------
     # TRANSPARENT WINDOW
@@ -210,8 +275,36 @@ class PrayerDesktopWidget(Gtk.Window):
         )
         self.hero.set_name("hero")
 
+        # Header: title and gear button
+        header = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=5
+        )
+
         self.hero_kicker = self.label(
             "الصلاة القادمة", "hero-kicker"
+        )
+
+        header.pack_start(
+            self.hero_kicker, True, True, 0
+        )
+
+        self.gear_button = Gtk.Button(label="⚙")
+        self.gear_button.set_name("gear-button")
+        self.gear_button.set_relief(Gtk.ReliefStyle.NONE)
+        self.gear_button.set_tooltip_text(
+            "إظهار أو إخفاء مواقيت الصلاة"
+        )
+        self.gear_button.connect(
+            "clicked", self.toggle_prayer_list
+        )
+
+        header.pack_end(
+            self.gear_button, False, False, 0
+        )
+
+        self.hero.pack_start(
+            header, False, False, 0
         )
 
         self.hero_name = self.label(
@@ -227,20 +320,34 @@ class PrayerDesktopWidget(Gtk.Window):
         )
 
         self.hero.pack_start(
-            self.hero_kicker, False, False, 0
-        )
-        self.hero.pack_start(
             self.hero_name, False, False, 0
         )
+
         self.hero.pack_start(
             self.hero_count, False, False, 0
         )
+
         self.hero.pack_start(
             self.hero_time, False, False, 0
         )
 
+        # Clicking the card opens the popup.
+        # The gear button has its own click handler.
+        self.hero_event = Gtk.EventBox()
+        self.hero_event.set_visible_window(False)
+        self.hero_event.add(self.hero)
+        self.hero_event.set_tooltip_text(
+            "اضغط لفتح تفاصيل مواقيت الصلاة"
+        )
+        self.hero_event.add_events(
+            Gdk.EventMask.BUTTON_PRESS_MASK
+        )
+        self.hero_event.connect(
+            "button-press-event", self.open_popup
+        )
+
         self.main.pack_start(
-            self.hero, False, False, 0
+            self.hero_event, False, False, 0
         )
 
         # Prayer list container
@@ -250,7 +357,6 @@ class PrayerDesktopWidget(Gtk.Window):
         )
         self.prayer_list.set_name("prayer-list")
 
-        # Narrow the list from both sides
         self.prayer_list.set_margin_start(12)
         self.prayer_list.set_margin_end(12)
 
@@ -289,9 +395,64 @@ class PrayerDesktopWidget(Gtk.Window):
                 "time": prayer_time,
             }
 
-        self.main.pack_start(
-            self.prayer_list, False, False, 0
+        # Animated show/hide
+        self.revealer = Gtk.Revealer()
+        self.revealer.set_transition_type(
+            Gtk.RevealerTransitionType.SLIDE_DOWN
         )
+        self.revealer.set_transition_duration(220)
+        self.revealer.add(self.prayer_list)
+
+        self.main.pack_start(
+            self.revealer, False, False, 0
+        )
+
+        # Restore previous visibility
+        self.revealer.set_reveal_child(
+            self.prayers_visible
+        )
+
+        self.show_all()
+
+        # show_all() can reveal the child, so restore state again.
+        self.revealer.set_reveal_child(
+            self.prayers_visible
+        )
+
+    # -----------------------------
+    # INTERACTIONS
+    # -----------------------------
+
+    def toggle_prayer_list(self, button):
+
+        self.prayers_visible = not self.prayers_visible
+
+        self.revealer.set_reveal_child(
+            self.prayers_visible
+        )
+
+        self.gear_button.set_tooltip_text(
+            "إخفاء مواقيت الصلاة"
+            if self.prayers_visible
+            else "إظهار مواقيت الصلاة"
+        )
+
+        self.save_widget_state()
+
+    def open_popup(self, widget, event):
+
+        if event.button == 1:
+            try:
+                subprocess.Popen([
+                    sys.executable,
+                    str(BASE_DIR / "popup.py")
+                ])
+            except Exception as exc:
+                print(f"Could not open popup: {exc}")
+
+            return True
+
+        return False
 
     # -----------------------------
     # WINDOW POSITION
@@ -315,7 +476,9 @@ class PrayerDesktopWidget(Gtk.Window):
 
     def on_mouse_press(self, widget, event):
 
-        if event.button == 1:
+        # Middle-click on the window background to drag.
+        # Left-click is reserved for interactive controls.
+        if event.button == 2:
             self.begin_move_drag(
                 event.button,
                 int(event.x_root),
