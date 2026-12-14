@@ -1,8 +1,11 @@
-# مواقيت الصلاة – XFCE Genmon
+# مواقيت الصلاة – XFCE Genmon & Conky
 
-مشروع لمتابعة مواقيت الصلاة على سطح مكتب Linux باستخدام XFCE، مع عرض الصلاة القادمة والوقت المتبقي أو المنقضي، وإمكانية عرض المواقيت داخل شريط النظام عبر إضافة Genmon.
+مشروع لمتابعة مواقيت الصلاة على سطح مكتب Linux باستخدام XFCE، مع عرض مواقيت الصلاة بطريقتين:
 
-يحتوي المشروع على واجهة GTK3 مستقلة لعرض مواقيت الصلاة على سطح المكتب، بالإضافة إلى واجهة Genmon المخصصة لشريط XFCE.
+- **Conky:** لعرض مواقيت الصلاة على سطح المكتب.
+- **XFCE Genmon:** لعرض مواقيت الصلاة داخل شريط XFCE Panel.
+
+يوفر المشروع واجهة GTK3 إضافية لعرض الصلاة القادمة والوقت المتبقي، بالإضافة إلى نافذة منبثقة تعرض تفاصيل المواقيت والإعدادات.
 
 ## السلوك الأساسي
 
@@ -12,17 +15,17 @@
 - من دخول وقت الصلاة ولمدة 20 دقيقة: تعرض الصلاة الحالية والوقت المنقضي منذ دخول وقتها.
 - بعد 20 دقيقة: تعود تلقائياً لعرض الصلاة التالية والعد التنازلي لها.
 - النافذة المنبثقة تعرض ملخص الصلاة السابقة والقادمة، وشريط تقدم بينهما، وجدول اليوم الذي يعرض لكل فرض الوقت وكم مضى أو كم بقي، إضافة إلى جدول أسبوعي وإعدادات المدينة.
-- تتوفر واجهة سطح مكتب مستقلة بخلفية شفافة، تعرض الصلاة القادمة وقائمة الصلوات اليومية.
+- واجهة سطح المكتب تعرض الصلاة القادمة وقائمة الصلوات اليومية.
 - الإشعارات والصوت متوقفان افتراضياً، ويمكن تفعيل إشعارات سطح المكتب اختيارياً.
 
 ## المتطلبات
 
-### البرامج الأساسية
+يفترض أن المستخدم لديه بيئة XFCE مثبتة مسبقاً.
 
-يحتاج المشروع إلى:
+### البرامج المطلوبة
 
-1. **XFCE Desktop Environment:** بيئة سطح المكتب التي توفر لوحة النظام (Panel).
-2. **XFCE Generic Monitor (Genmon):** إضافة تعرض مخرجات البرنامج داخل لوحة XFCE.
+- **Conky:** لعرض مواقيت الصلاة على سطح المكتب.
+- **XFCE Generic Monitor (Genmon):** لعرض مواقيت الصلاة داخل شريط النظام.
 
 ### المكتبات
 
@@ -34,44 +37,39 @@
 
 ## تثبيت المتطلبات
 
-اختر التوزيعة التي تستخدمها. الأوامر التالية تثبت بيئة XFCE وإضافة Genmon والمكتبات اللازمة لتشغيل المشروع.
-
-> إذا كانت بيئة XFCE مثبتة لديك بالفعل، فلا تحتاج إلى تثبيتها مرة أخرى؛ يمكنك تثبيت إضافة Genmon والمكتبات فقط.
+اختر التوزيعة التي تستخدمها. الأوامر التالية تثبت Conky وGenmon ومكتبات تشغيل المشروع، ولا تقوم بتثبيت XFCE.
 
 ### Ubuntu / Debian
 
 ```bash
 sudo apt update
-sudo apt install xfce4 xfce4-genmon-plugin \
+sudo apt install conky-all xfce4-genmon-plugin \
 python3 python3-gi gir1.2-gtk-3.0 python3-cairo
 ```
 
 ### Fedora
 
 ```bash
-sudo dnf install @xfce-desktop-environment \
-xfce4-genmon-plugin python3 python3-gobject \
-gtk3 python3-cairo
+sudo dnf install conky xfce4-genmon-plugin \
+python3 python3-gobject gtk3 python3-cairo
 ```
 
 ### Arch Linux
 
 ```bash
-sudo pacman -S xfce4 xfce4-genmon-plugin \
+sudo pacman -S conky xfce4-genmon-plugin \
 python python-gobject gtk3 python-cairo
 ```
 
-بعد تثبيت XFCE، سجّل الخروج واختر جلسة XFCE من شاشة تسجيل الدخول إذا كنت تستخدم بيئة سطح مكتب أخرى.
-
 ## التثبيت
 
-انسخ محتويات المستودع إلى:
+انسخ محتويات المشروع إلى:
 
 ```bash
 /config/prayer-widget/
 ```
 
-تأكد من وجود الملفات الأساسية داخل المجلد، ومنها:
+تأكد من وجود الملفات الأساسية داخل المجلد:
 
 - `prayer.py`
 - `popup.py`
@@ -79,18 +77,24 @@ python python-gobject gtk3 python-cairo
 - `settings.json`
 - `desktop_widget.py`
 
-ثم اختبر البرنامج:
+ثم اختبر:
 
 ```bash
 python3 /config/prayer-widget/prayer.py
 python3 /config/prayer-widget/popup.py
 ```
 
-لتشغيل واجهة سطح المكتب المستقلة:
+## إعداد Conky
+
+بعد تثبيت Conky، تأكد من وجود ملف إعدادات Conky الخاص بالمشروع في المسار المحدد ضمن ملفات المشروع.
+
+شغّل Conky باستخدام ملف الإعدادات الخاص بالمشروع:
 
 ```bash
-python3 /config/prayer-widget/desktop_widget.py
+conky -c /config/prayer-widget/conky.conf
 ```
+
+إذا كان اسم ملف الإعدادات أو مساره مختلفاً، استخدم المسار الصحيح الموجود في المشروع.
 
 ## إعداد Genmon في شريط XFCE
 
@@ -109,7 +113,7 @@ python3 /config/prayer-widget/prayer.py
 
 **Command timeout:** 15 ثانية أو أكثر.
 
-اضغط على نص الويدجت لفتح النافذة المنبثقة.
+اضغط على نص الويدجيت لفتح النافذة المنبثقة.
 
 ## الإعدادات
 
@@ -122,16 +126,16 @@ python3 /config/prayer-widget/prayer.py
 - المنطقة الزمنية: `Asia/Riyadh`
 - طريقة الحساب: أم القرى (Method 4).
 
-## الموقع الرسمي والتوثيق
+## المواقع الرسمية والتوثيق
 
-- موقع XFCE الرسمي: https://www.xfce.org/
-- صفحة تنزيل XFCE: https://www.xfce.org/download
-- التوثيق الرسمي لإضافة Genmon: https://docs.xfce.org/panel-plugins/xfce4-genmon-plugin/start
-- موقع AlAdhan المستخدم لجلب مواقيت الصلاة: https://aladhan.com/
+- XFCE: https://www.xfce.org/
+- Conky: https://conky.cc/
+- Conky Documentation: https://conky.cc/documents/quick-start
+- XFCE Genmon Documentation: https://docs.xfce.org/panel-plugins/xfce4-genmon-plugin/start
+- AlAdhan: https://aladhan.com/
 
 ## ملاحظات
 
 - مدة الكاش 12 ساعة، وملفات الكاش تتمايز بحسب المدينة والدولة وطريقة الحساب.
 - يعتمد المشروع على AlAdhan API لجلب مواقيت الصلاة.
-- تم فحص ملفات Python نحوياً باستخدام `py_compile`.
 - يلزم تشغيل المشروع ضمن جلسة XFCE رسومية تتوفر فيها GTK3 وPango والخطوط المناسبة لعرض العربية.
